@@ -3,6 +3,7 @@
 #ifdef _WIN32
 #include <Windows.h>
 #include <conio.h>
+#include <gpu.h>
 #else
 #include <fcntl.h>
 #include <termios.h>
@@ -62,6 +63,15 @@ int main(int argc, char** argv) {
         std::cerr << "Error: Failed to configure logger." << std::endl;
         return 1;
     }
+
+#ifdef _WIN32
+    // Release ncnn's Vulkan devices before Windows starts unloading DLLs.
+    // Declare the guard before the processor so its destructor runs only after
+    // all processing objects have been destroyed and the worker has joined.
+    struct NcnnGpuCleanup {
+        ~NcnnGpuCleanup() { ncnn::destroy_gpu_instance(); }
+    } ncnn_gpu_cleanup;
+#endif
 
     // Initialize argument and configuration structs
     Arguments arguments;
